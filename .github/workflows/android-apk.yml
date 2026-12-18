@@ -60,7 +60,7 @@ jobs:
           cat "$RUNNER_TEMP/gradle-build.log"
           if [[ "$BUILD_STATUS" -ne 0 ]]; then
             echo "Gradle failed; publishing compiler diagnostics as check annotations for diagnosis." >&2
-            DIAGNOSTICS="$(grep -E '(^e: |^w: |^FAILURE:|^\\* What went wrong:|^Execution failed|^> Task|Unresolved reference|Type mismatch|Cannot infer|Could not resolve)' "$RUNNER_TEMP/gradle-build.log" | tail -n 30 || true)"
+            DIAGNOSTICS="$(grep -Ei '(^e: |^w: |^FAILURE:|^\\* What went wrong:|^Execution failed|Unresolved reference|Type mismatch|Cannot infer|Could not resolve|^Caused by:)' "$RUNNER_TEMP/gradle-build.log" | head -n 35 || true)"
             if [[ -z "$DIAGNOSTICS" ]]; then
               DIAGNOSTICS="$(tail -n 30 "$RUNNER_TEMP/gradle-build.log")"
             fi
