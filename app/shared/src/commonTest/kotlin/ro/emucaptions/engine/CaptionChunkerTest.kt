@@ -19,7 +19,8 @@ class CaptionChunkerTest {
         assertEquals(2, result.size)
         assertEquals("Bună lumea.", result[0].text)
         assertEquals(0L, result[0].startMs)
-        assertEquals(2, result[1].words.size)
+        assertEquals("Ce mai faci?", result[1].text)
+        assertEquals(3, result[1].words.size)
     }
 
     @Test
