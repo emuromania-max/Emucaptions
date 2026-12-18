@@ -49,8 +49,24 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Run shared tests and build debug APK
+        id: build
         working-directory: app
-        run: ./gradlew --no-daemon :shared:jvmTest :androidApp:assembleDebug
+        shell: bash
+        run: |
+          set +e
+          ./gradlew --no-daemon --stacktrace --console=plain :shared:jvmTest :androidApp:assembleDebug > "$RUNNER_TEMP/gradle-build.log" 2>&1
+          BUILD_STATUS=$?
+          set -e
+          cat "$RUNNER_TEMP/gradle-build.log"
+          if [[ "$BUILD_STATUS" -ne 0 ]]; then
+            echo "Gradle failed; publishing the last 35 lines as check annotations for diagnosis." >&2
+            while IFS= read -r line; do
+              line="${line//'%'/'%25'}"
+              line="${line//$'\r'/'%0D'}"
+              echo "::error title=Gradle build output::${line}"
+            done < <(tail -n 35 "$RUNNER_TEMP/gradle-build.log")
+          fi
+          exit "$BUILD_STATUS"
 
       - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
