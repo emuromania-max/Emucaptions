@@ -68,6 +68,7 @@ import ro.emucaptions.engine.ChunkSettings
 import ro.emucaptions.engine.SubtitleCodec
 import ro.emucaptions.model.Caption
 import ro.emucaptions.model.CaptionPosition
+import ro.emucaptions.model.CaptionWeight
 import ro.emucaptions.model.CaptionStyle
 import ro.emucaptions.model.CaptionTemplate
 import ro.emucaptions.model.TemplateCatalog
