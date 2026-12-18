@@ -1,14 +1,15 @@
-name: Android debug APK
+name: Android debug APK and release
 
 on:
   push:
-    paths:
-      - "app/**"
-      - ".github/workflows/android-apk.yml"
+    branches:
+      - "**"
+    tags:
+      - "v*"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -26,11 +27,23 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
+      # GitHub-hosted Ubuntu images include Android command-line tools. Use their
+      # sdkmanager directly rather than bootstrapping a second SDK installer.
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [[ -z "$SDKMANAGER" ]]; then
+            SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          fi
+          if [[ -z "$SDKMANAGER" || ! -x "$SDKMANAGER" ]]; then
+            echo "Android sdkmanager was not found on the hosted runner." >&2
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -39,10 +52,28 @@ jobs:
         working-directory: app
         run: ./gradlew --no-daemon :shared:jvmTest :androidApp:assembleDebug
 
-      - name: Upload debug APK
+      - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: emucaptions-android-debug-apk
           path: app/androidApp/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish test release with APK
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          APK="$(find app/androidApp/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          if [[ -z "$APK" ]]; then
+            echo "Debug APK was not found." >&2
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" "$APK" \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --title "Emucaptions $GITHUB_REF_NAME" \
+            --notes "Test release pentru Android. APK debug pentru Android 8.0/API 26 sau mai nou. Verifică README-ul proiectului pentru funcțiile încă neintegrate." \
+            --prerelease
