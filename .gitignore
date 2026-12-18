@@ -1,0 +1,28 @@
+# Gradle / Android
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+.DS_Store
+
+# Modele ML (se descarcă local, nu se versionază)
+*.tflite
+*.onnx
+*.bin
+models/
+
+# FFmpeg / whisper binare locale
+ffmpeg
+ffmpeg.exe
+whisper-cli
+whisper-cli.exe
+
+# Exporturi
+exports/
+*.mp4
+!app/**/src/**/res/**/*.mp4
+
+# Python (utilitare locale)
+__pycache__/
+.venv/
